@@ -1,4 +1,4 @@
-// تعريفات مشتركة بين الواجهة والخادم: الأدوار والحالات وتسمياتها العربية.
+// الأدوار والحالات وتسمياتها العربية (تطابق الثوابت في api/src/Pbm.Api/Data/Entities.cs).
 
 export const ROLES = ['admin', 'quality', 'author', 'reviewer', 'approver', 'viewer'] as const
 export type Role = (typeof ROLES)[number]
@@ -45,15 +45,17 @@ export const APPROVAL_STAGE_LABELS: Record<string, string> = {
   submit: 'إرسال',
   review: 'مراجعة',
   approval: 'اعتماد',
+  withdraw: 'سحب',
 }
 
 export const APPROVAL_DECISION_LABELS: Record<string, string> = {
   submitted: 'أُرسل',
   approved: 'موافقة',
-  rejected: 'رفض',
+  rejected: 'أُعيد للتعديل',
+  withdrawn: 'سُحب للتعديل',
 }
 
-/** الحد الأقصى لحجم المرفق الواحد (حد طلب دوال Netlify قرابة 6 MB). */
+/** الحد الأقصى لحجم المرفق الواحد (يطابق App:MaxAttachmentBytes في الخادم). */
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
 
 export const ALLOWED_ATTACHMENT_EXTENSIONS = [
