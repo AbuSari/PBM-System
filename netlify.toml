@@ -1,12 +1,16 @@
-# واجهة نظام توثيق الإجراءات (PBM) على Netlify.
-# الخادم ASP.NET Core مستضاف منفصلاً، وNetlify يمرّر له /api/* (انظر web/scripts/write-redirects.mjs).
+# نظام توثيق الإجراءات (PBM) على Netlify بالكامل:
+# - الواجهة: React (web/) تُبنى إلى web/dist.
+# - الـ API: دالة Netlify بـ TypeScript (netlify/functions/api.mts) تخدم /api/*.
+# - قاعدة البيانات: Netlify Database (Postgres)؛ تُطبَّق ترحيلات netlify/database/migrations عند كل نشر.
 [build]
-  base = "web"
   command = "npm run build"
-  publish = "dist"
+  publish = "web/dist"
 
 [build.environment]
   NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
 
 [[headers]]
   for = "/*"

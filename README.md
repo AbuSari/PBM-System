@@ -4,20 +4,26 @@
 
 ## البنية
 
+كل النظام على Netlify، في مشروع واحد ونطاق واحد:
+
 ```
-المتصفح ──► https://pbm.lensstocks.app  (Netlify: واجهة React)
-                │  /api/*  (توجيه داخلي في Netlify، نفس الأصل)
-                ▼
-           pbm-api على Render  (ASP.NET Core 10 + EF Core)
-                │
-                ▼
-           PostgreSQL على Render
+المتصفح ──► https://pbm.lensstocks.app   (مشروع Netlify جديد)
+              │
+              ├── /*      الواجهة: ملفات ثابتة (React)
+              │
+              └── /api/*  دالة Netlify واحدة (TypeScript + Hono)
+                             │
+                             ▼
+                       Netlify Database (PostgreSQL)
 ```
 
-- **الواجهة** (`web/`): React 19 + TypeScript + Vite + Tailwind 4، عربية وباتجاه RTL. تُنشر على Netlify.
-- **الخادم** (`api/`): ASP.NET Core 10 (Minimal APIs) + EF Core 10 + Npgsql. يُنشر كحاوية Docker على Render.
-- **قاعدة البيانات**: PostgreSQL. البحث النصي فيها، والمرفقات محفوظة داخلها (حتى 5 ميجابايت للملف).
-- Netlify يمرّر `/api/*` إلى خادم Render، فيبقى كل شيء على نطاق واحد: الكوكي من نفس الطرف ولا حاجة لإعداد CORS.
+- **الواجهة** (`web/`): React 19 + TypeScript + Vite + Tailwind 4، عربية وباتجاه RTL.
+- **الخادم** (`server/` و`netlify/functions/api.mts`): TypeScript على Node 22، بإطار Hono داخل دالة Netlify تخدم المسار `/api/*`.
+- **قاعدة البيانات**: Netlify Database، وهي PostgreSQL مُدار تُنشئه Netlify تلقائياً عند أول نشر.
+  - مخطط القاعدة في `netlify/database/migrations/`، وتطبّقه Netlify تلقائياً مع كل نشر.
+  - البحث النصي يتم داخل القاعدة.
+  - المرفقات محفوظة داخل القاعدة أيضاً، حتى **4 ميجابايت** للملف. سبب هذا الحد أن أقصى حجم لطلب دوال Netlify 6 ميجابايت بعد الترميز.
+- الواجهة والخادم على أصل واحد، فالكوكي من نفس الطرف ولا حاجة لإعداد CORS.
 
 ## الأدوار ودورة الاعتماد
 
@@ -40,22 +46,22 @@
 
 ## التشغيل المحلي
 
-المتطلبات: .NET SDK 10، Node.js 22، PostgreSQL 16.
+المتطلبات: Node.js 22، وPostgreSQL 16 أو أحدث.
 
 ```bash
-# الخادم (يعمل على المنفذ 5080 ويُنشئ القاعدة pbm_dev تلقائياً)
-cd api/src/Pbm.Api
-dotnet run --launch-profile http
+npm run setup      # يثبّت حزم الخادم والواجهة
+createdb pbm_dev   # مرة واحدة
 
-# الواجهة (في نافذة أخرى، على http://localhost:5173)
-cd web
-npm install
-npm run dev
+# الخادم على http://localhost:8788، ويطبّق المخطط تلقائياً عند التشغيل
+npm run dev:api
+
+# الواجهة في نافذة أخرى، على http://localhost:5173، وتمرّر /api إلى المنفذ 8788
+npm run dev:web
 ```
 
-إعدادات التطوير في `api/src/Pbm.Api/appsettings.Development.json`:
+الإعدادات الافتراضية للتطوير في `server/scripts/dev.ts`:
 
-- الاتصال بقاعدة البيانات: `postgres` / `devpass` على `localhost`.
+- الاتصال بقاعدة البيانات: `postgres://postgres:devpass@localhost:5432/pbm_dev`. لاستخدام قاعدة أخرى اضبط `DATABASE_URL`.
 - رمز التهيئة: `dev-setup-token`.
 
 افتح http://localhost:5173 وأنشئ حساب مدير النظام الأول.
@@ -63,79 +69,58 @@ npm run dev
 ### الاختبارات
 
 ```bash
-cd api
-dotnet test        # اختبارات تكامل على PostgreSQL محلي (قاعدة مؤقتة لكل صنف اختبار)
+npm test           # اختبارات تكامل على PostgreSQL محلي (قاعدة مؤقتة لكل ملف اختبار، تُحذف بعد التشغيل)
+npm run typecheck  # فحص أنواع الخادم
 ```
 
-لاستخدام قاعدة أخرى للاختبارات، اضبط `PBM_TEST_DB`، مثل `Host=...;Username=...;Password=...`.
+لاستخدام خادم PostgreSQL آخر للاختبارات، اضبط `PBM_TEST_PG`، مثل `postgres://user:pass@host:5432`.
 
-## النشر
-
-### 1) الخادم وقاعدة البيانات على Render
-
-1. من لوحة Render اختر **New → Blueprint** واربطه بهذا المستودع.
-   - يقرأ Render ملف `render.yaml` ويُنشئ خدمة `pbm-api` وقاعدة `pbm-db`.
-   - المنطقة فرانكفورت، وهي الأقرب للخليج.
-2. أدخل القيم التي يطلبها عند الإنشاء:
-   - `Mail__ResendApiKey` و`Mail__From`: اختيارية لإرسال التنبيهات بالبريد عبر [Resend](https://resend.com). اتركهما فارغين لتعمل التنبيهات داخل النظام فقط.
-3. بعد اكتمال النشر:
-   - انسخ رابط الخدمة، مثل `https://pbm-api.onrender.com`.
-   - افتح `https://pbm-api.onrender.com/api/health` وتأكد أنه يعيد `{"status":"ok"}`.
-   - من تبويب **Environment** في الخدمة انسخ قيمة `App__SetupToken`؛ هذا رمز التهيئة.
-
-> الخطط في `render.yaml` هي `starter` للخدمة و`basic-256mb` للقاعدة، وهي خطط مدفوعة لأن الخطة المجانية توقف الخدمة عند الخمول وتحذف القاعدة بعد مدة.
-> تحقّق من الأسعار وأسماء الخطط في لوحة Render قبل التأكيد، وعدّلها في الملف إن لزم.
-
-### 2) الواجهة على Netlify (مشروع جديد)
+## النشر على Netlify
 
 > مشروع منفصل تماماً عن `mirqab-sari` (موقع LensStocks)، فلا يتأثر الموقع الحالي.
 
-1. في Netlify: **Add new project → Import an existing project** واختر هذا المستودع.
-   - الإعدادات تُقرأ تلقائياً من `netlify.toml`: المجلد `web`، والأمر `npm run build`، والنشر من `dist`.
+1. في Netlify اختر **Add new project → Import an existing project**، ثم اختر هذا المستودع.
+   - الإعدادات تُقرأ من `netlify.toml`: الأمر `npm run build`، والنشر من `web/dist`، والدوال من `netlify/functions`.
+   - عند أول نشر تُنشئ Netlify قاعدة البيانات وتطبّق المخطط تلقائياً.
+   - Netlify Database متاحة في الخطط المبنية على الرصيد (credit-based).
 2. في **Project configuration → Environment variables** أضف:
-   - `PBM_API_ORIGIN` = رابط Render من الخطوة السابقة، مثل `https://pbm-api.onrender.com`.
-   - يفشل البناء إن لم يُضبط هذا المتغير، حتى لا تُنشر واجهة بلا خادم.
-3. أعد النشر (**Deploys → Trigger deploy**).
+   - `SETUP_TOKEN`: رمز إنشاء أول مدير نظام. اجعله قيمة عشوائية طويلة.
+   - `ALLOWED_ORIGINS` = `https://pbm.lensstocks.app`.
+   - `PUBLIC_URL` = `https://pbm.lensstocks.app`.
+   - اختياري: `RESEND_API_KEY` و`MAIL_FROM` لإرسال التنبيهات بالبريد عبر [Resend](https://resend.com). بدونهما تعمل التنبيهات داخل النظام فقط.
+3. أعد النشر من **Deploys → Trigger deploy**.
+4. افتح `/api/health` وتأكد أنه يعيد `{"status":"ok"}`.
 
-### 3) النطاق pbm.lensstocks.app
+### النطاق pbm.lensstocks.app
 
-1. في المشروع الجديد على Netlify: **Domain management → Add a domain** وأدخل `pbm.lensstocks.app`.
+1. في المشروع الجديد افتح **Domain management → Add a domain** وأدخل `pbm.lensstocks.app`.
 2. إن كانت إدارة DNS للنطاق `lensstocks.app` في Netlify، يُضاف السجل تلقائياً. وإلا فأضف لدى مزوّد DNS:
    `CNAME  pbm  →  <اسم-المشروع-الجديد>.netlify.app`
 3. انتظر إصدار شهادة HTTPS تلقائياً.
 
-إن استخدمت نطاقاً آخر، فحدّث في Render القيمتين `App__AllowedOrigins__0` و`App__PublicUrl`.
+إن استخدمت نطاقاً آخر، فحدّث `ALLOWED_ORIGINS` و`PUBLIC_URL`.
 
-### 4) التهيئة الأولى
+### التهيئة الأولى
 
 1. افتح https://pbm.lensstocks.app، فيظهر نموذج التهيئة.
-2. أدخل رمز التهيئة (`App__SetupToken`) وبيانات مدير النظام.
+2. أدخل رمز التهيئة (`SETUP_TOKEN`) وبيانات مدير النظام.
 3. أضف الإدارات (مثل الموارد البشرية برمز `HR`)، ثم التصنيفات، ثم المستخدمين وأدوارهم.
-4. بعد التهيئة يمكنك حذف `App__SetupToken` من Render؛ التهيئة لا تعمل إلا مرة واحدة على أي حال.
-
-### تحقّق بعد النشر
-
-- **عنوان العميل الحقيقي** في سجل التدقيق.
-  - `App__TrustedProxyHops=2` مبني على أن Netlify ثم Render يضيف كل منهما عنوان العميل إلى `X-Forwarded-For`.
-  - إن ظهرت عناوين كل المستخدمين متطابقة في سجل التدقيق، فغيّر القيمة إلى `1` أو `3`؛ حد محاولات الدخول يُحسب لكل عنوان.
-- **رفع مرفق بحجم قريب من 5 ميجابايت** للتأكد من أن مسار Netlify ← Render يقبله.
+4. بعد التهيئة يمكنك حذف `SETUP_TOKEN`، فالتهيئة لا تعمل إلا مرة واحدة على أي حال.
 
 ## متغيرات بيئة الخادم
 
 | المتغير | الوصف | الافتراضي |
 |---|---|---|
-| `ConnectionStrings__Default` | اتصال PostgreSQL (صيغة Npgsql أو رابط `postgres://`) | — (إلزامي) |
-| `App__AllowedOrigins__0` | الأصل المسموح للطلبات المعدِّلة | — |
-| `App__PublicUrl` | رابط الواجهة (لروابط البريد) | — |
-| `App__SetupToken` | رمز إنشاء أول مدير نظام | فارغ = التهيئة معطلة |
-| `App__SecureCookies` | كوكي `Secure` | `true` |
-| `App__SessionIdleMinutes` / `App__SessionAbsoluteHours` | انتهاء الجلسة بالخمول / الحد الأقصى | 30 / 12 |
-| `App__MaxFailedLogins` / `App__LockoutMinutes` | قفل الحساب | 5 / 15 |
-| `App__AuthRateLimitPerMinute` | محاولات الدخول لكل عنوان في الدقيقة | 10 |
-| `App__TrustedProxyHops` | عدد الوكلاء أمام الخادم | 1 (Render يضبطه 2) |
-| `App__MaxAttachmentBytes` | حجم المرفق الأقصى | 5242880 |
-| `App__MigrateOnStartup` | تطبيق ترحيلات القاعدة عند التشغيل | `true` |
-| `Mail__ResendApiKey` / `Mail__From` | إرسال البريد عبر Resend | فارغ = بلا بريد |
+| `SETUP_TOKEN` | رمز إنشاء أول مدير نظام | فارغ = التهيئة معطلة |
+| `ALLOWED_ORIGINS` | أصول إضافية مسموحة للطلبات المعدِّلة، مفصولة بفواصل. أصل الطلب نفسه مسموح دائماً | — |
+| `PUBLIC_URL` | رابط الواجهة (لروابط البريد) | — |
+| `SECURE_COOKIES` | كوكي `Secure` | `true` |
+| `SESSION_IDLE_MINUTES` / `SESSION_ABSOLUTE_HOURS` | انتهاء الجلسة بالخمول / الحد الأقصى | 30 / 12 |
+| `MAX_FAILED_LOGINS` / `LOCKOUT_MINUTES` | قفل الحساب | 5 / 15 |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | طلبات الدخول لكل عنوان في الدقيقة | 10 |
+| `MAX_ATTACHMENT_BYTES` | حجم المرفق الأقصى، ولا يتجاوز 4 ميجابايت على Netlify | 4194304 |
+| `RESEND_API_KEY` / `MAIL_FROM` | إرسال البريد عبر Resend | فارغ = بلا بريد |
+| `DATABASE_URL` | للتشغيل المحلي فقط. على Netlify يُقرأ الاتصال تلقائياً من Netlify Database | — |
 
 ## الأمان باختصار
 
@@ -143,7 +128,7 @@ dotnet test        # اختبارات تكامل على PostgreSQL محلي (ق�
   - كوكي `HttpOnly` و`Secure` و`SameSite=Lax`.
   - القاعدة تحفظ بصمة SHA-256 للرمز فقط، لا الرمز نفسه.
   - تنتهي الجلسة بعد 30 دقيقة خمول أو 12 ساعة كحد أقصى.
-- **كلمات المرور**: تُجزّأ بـ PBKDF2 (عبر `PasswordHasher` من ASP.NET Core Identity). تغيير كلمة المرور ينهي الجلسات الأخرى.
+- **كلمات المرور**: تُجزّأ بـ scrypt مع ملح عشوائي. تغيير كلمة المرور ينهي الجلسات الأخرى.
 - **الحماية من CSRF**: ترويسة `X-PBM-CSRF` إلزامية لكل طلب معدِّل، مع التحقق من `Origin`.
 - **المرفقات**:
   - قائمة امتدادات مسموحة، وتحقق من توقيع الملف الفعلي.
@@ -153,21 +138,24 @@ dotnet test        # اختبارات تكامل على PostgreSQL محلي (ق�
 
 ## النسخ الاحتياطي
 
-- Render يأخذ نسخاً احتياطية يومية لقواعد البيانات المدفوعة.
-- يُستحسن إضافة نسخة دورية خارجية، مثل `pg_dump` أسبوعي، تُحفظ خارج Render.
+- راجع خيارات النسخ والاستعادة لـ Netlify Database في لوحة المشروع.
+- يُستحسن إضافة نسخة دورية خارجية، مثل `pg_dump` أسبوعي، تُحفظ خارج Netlify.
 
 ## هيكل المستودع
 
 ```
-api/
-  src/Pbm.Api/        الخادم: Data (النموذج والترحيلات)، Auth، Endpoints، Services، Infrastructure
-  tests/Pbm.Api.Tests اختبارات التكامل
-  Dockerfile          صورة النشر
+netlify/
+  functions/api.mts          دالة Netlify التي تخدم /api/*
+  database/migrations/       مخطط قاعدة البيانات (يُطبَّق تلقائياً عند النشر)
+server/
+  src/routes                 مسارات الـ API
+  src/auth                   الجلسات وكلمات المرور والصلاحيات
+  src/services               الإعدادات، التدقيق، التنبيهات، الملفات
+  scripts/                   تشغيل الخادم وتطبيق المخطط محلياً
+  test/                      اختبارات التكامل
 web/
-  src/pages           الصفحات
-  src/components      المكوّنات المشتركة
-  src/lib             عميل الـ API والأنواع والتسميات
-  scripts/write-redirects.mjs  يولّد توجيه /api لـ Netlify وقت البناء
-netlify.toml          إعداد الواجهة وترويسات الأمان
-render.yaml           إعداد الخادم وقاعدة البيانات على Render
+  src/pages                  الصفحات
+  src/components             المكوّنات المشتركة
+  src/lib                    عميل الـ API والأنواع والتسميات
+netlify.toml                 إعداد البناء والدوال وترويسات الأمان
 ```

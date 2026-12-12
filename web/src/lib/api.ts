@@ -1,4 +1,4 @@
-/** عميل الـ API: نفس الأصل (Netlify يمرّر /api إلى الخادم)، مع ترويسة الحماية من CSRF. */
+/** عميل الـ API: نفس الأصل (دالة Netlify تخدم /api)، مع ترويسة الحماية من CSRF. */
 
 export class ApiError extends Error {
   constructor(

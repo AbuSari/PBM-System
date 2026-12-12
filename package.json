@@ -1,0 +1,34 @@
+{
+  "name": "pbm-system",
+  "private": true,
+  "version": "0.2.0",
+  "description": "نظام توثيق الإجراءات (PBM): واجهة React وخادم TypeScript على Netlify Functions وقاعدة Netlify Database",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run typecheck && npm ci --prefix web && npm run build --prefix web",
+    "typecheck": "tsc -p server --noEmit",
+    "dev": "node --run dev:api & node --run dev:web",
+    "dev:api": "tsx watch server/scripts/dev.ts",
+    "dev:web": "npm run dev --prefix web",
+    "db:migrate": "tsx server/scripts/migrate.ts",
+    "test": "vitest run",
+    "setup": "npm install && npm install --prefix web"
+  },
+  "dependencies": {
+    "@netlify/database": "^2.0.4",
+    "hono": "^4.13.24",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@netlify/functions": "^7.0.0",
+    "@types/node": "^22.19.0",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

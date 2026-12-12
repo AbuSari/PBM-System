@@ -1,18 +1,10 @@
-# web
+# dependencies & build output
 node_modules/
 web/dist/
 .netlify/
-# api
-bin/
-obj/
-*.user
-.vs/
-TestResults/
 # env & local data
 .env
 .env.*
-appsettings.Development.local.json
-.dev-data/
 *.log
 test-results/
 playwright-report/

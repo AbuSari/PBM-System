@@ -1,0 +1,3 @@
+# تطبيق صفحة واحدة: كل المسارات تعود إلى index.html.
+# مسارات /api/* تخدمها دالة Netlify (netlify/functions/api.mts) قبل هذه القاعدة.
+/*  /index.html  200

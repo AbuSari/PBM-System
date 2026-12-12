@@ -1,4 +1,4 @@
-// الأدوار والحالات وتسمياتها العربية (تطابق الثوابت في api/src/Pbm.Api/Data/Entities.cs).
+// الأدوار والحالات وتسمياتها العربية (تطابق الثوابت في server/src/auth/permissions.ts).
 
 export const ROLES = ['admin', 'quality', 'author', 'reviewer', 'approver', 'viewer'] as const
 export type Role = (typeof ROLES)[number]
@@ -55,8 +55,8 @@ export const APPROVAL_DECISION_LABELS: Record<string, string> = {
   withdrawn: 'سُحب للتعديل',
 }
 
-/** الحد الأقصى لحجم المرفق الواحد (يطابق App:MaxAttachmentBytes في الخادم). */
-export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+/** الحد الأقصى لحجم المرفق الواحد (يطابق MAX_ATTACHMENT_BYTES في الخادم؛ حدّ حمولة دوال Netlify). */
+export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
 
 export const ALLOWED_ATTACHMENT_EXTENSIONS = [
   'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'png', 'jpg', 'jpeg', 'txt', 'csv',
