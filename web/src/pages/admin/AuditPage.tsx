@@ -13,6 +13,7 @@ const ACTION_LABELS: Record<string, string> = {
   'user.created': 'إنشاء مستخدم',
   'user.updated': 'تعديل مستخدم',
   'user.password_reset': 'إعادة تعيين كلمة مرور',
+  'user.recovered': 'استعادة حساب مدير النظام',
   'system.setup': 'تهيئة النظام',
   'department.created': 'إنشاء إدارة',
   'department.updated': 'تعديل إدارة',

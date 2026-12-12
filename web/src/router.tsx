@@ -6,6 +6,7 @@ import Layout from './components/Layout'
 import { Alert, PageLoader } from './components/ui'
 import LoginPage from './pages/LoginPage'
 import SetupPage from './pages/SetupPage'
+import RecoverPage from './pages/RecoverPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import DashboardPage from './pages/DashboardPage'
 import ProceduresPage from './pages/ProceduresPage'
@@ -77,6 +78,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/setup', element: <SetupPage /> },
+      { path: '/recover', element: <RecoverPage /> },
       {
         element: <RequireAuth />,
         children: [
