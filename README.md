@@ -127,7 +127,7 @@ npm run typecheck  # فحص أنواع الخادم
 3. أعد النشر من **Deploys → Trigger deploy**.
 4. افتح `/api/health` وتأكد أنه يعيد `{"status":"ok"}`.
 
-> **مؤلف الـ commits:** على الخطة المجانية لا يبني Netlify المستودع الخاص إلا من commits مؤلفها حساب Git مرتبط بعضو في الحساب، ويوقف غيرها برسالة «Unrecognized Git contributor». لذلك تُسجَّل التعديلات باسم حساب GitHub لمالك المستودع.
+> **شرط Netlify على مؤلف الـ commit:** على الخطة المجانية لا يبني Netlify المستودع الخاص إلا إذا كان مؤلف آخر commit حساب GitHub المرتبط بصاحب حساب Netlify. ويرفض أيضاً الـ commit الموقّع بمفتاح لا يخص مؤلفه. في الحالتين يتوقف البناء برسالة «Unrecognized Git contributor»، حتى عند تشغيل النشر يدوياً.
 
 ### النطاق pbm.lensstocks.app
 
