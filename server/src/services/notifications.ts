@@ -27,6 +27,7 @@ export const recipients = {
     where: `u.id IN ($1, $2)`,
     params: [createdById, ownerId],
   }),
+  users: (ids: string[]): Recipients => ({ where: `u.id = ANY($1::uuid[])`, params: [ids] }),
 }
 
 interface EmailMessage {

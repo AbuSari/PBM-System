@@ -23,6 +23,8 @@ const icons = {
   tag: 'M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L2 12V2h10l8.6 8.6a2 2 0 010 2.8zM7 7h.01',
   settings: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
   log: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+  form: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6M9 16h6',
+  box: 'M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16zM3.3 7L12 12l8.7-5M12 22V12',
 }
 
 function NavItem({ to, icon, children, badge, end }: { to: string; icon: string; children: ReactNode; badge?: number; end?: boolean }) {
@@ -61,6 +63,7 @@ export default function Layout() {
       <NavItem to="/" icon={icons.home} end>لوحة المعلومات</NavItem>
       <NavItem to="/procedures" icon={icons.list} end>دليل الإجراءات</NavItem>
       {canCreate && <NavItem to="/procedures/new" icon={icons.plus}>إجراء جديد</NavItem>}
+      <NavItem to="/forms" icon={icons.form}>النماذج الإلكترونية</NavItem>
       <NavItem to="/notifications" icon={icons.bell} badge={notifications.data?.unreadCount}>التنبيهات</NavItem>
       {can('quality') && (
         <>
@@ -68,6 +71,7 @@ export default function Layout() {
           {isAdmin && <NavItem to="/admin/users" icon={icons.users}>المستخدمون</NavItem>}
           {isAdmin && <NavItem to="/admin/departments" icon={icons.building}>الإدارات</NavItem>}
           <NavItem to="/admin/categories" icon={icons.tag}>التصنيفات</NavItem>
+          <NavItem to="/admin/products" icon={icons.box}>سجل المنتجات</NavItem>
           {isAdmin && <NavItem to="/admin/settings" icon={icons.settings}>الإعدادات</NavItem>}
           <NavItem to="/admin/audit" icon={icons.log}>سجل التدقيق</NavItem>
         </>

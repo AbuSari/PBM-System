@@ -63,3 +63,28 @@ export const ALLOWED_ATTACHMENT_EXTENSIONS = [
 ] as const
 
 export const MIN_PASSWORD_LENGTH = 10
+
+// ---------------- النماذج الإلكترونية ----------------
+
+export const FORM_STATUSES = ['draft', 'in_progress', 'returned', 'approved', 'cancelled'] as const
+
+export const FORM_STATUS_LABELS: Record<(typeof FORM_STATUSES)[number], string> = {
+  draft: 'مسودة',
+  in_progress: 'قيد التوقيع',
+  returned: 'معاد للاستكمال',
+  approved: 'معتمد',
+  cancelled: 'ملغى',
+}
+
+export const FORM_EVENT_LABELS: Record<string, string> = {
+  created: 'إنشاء النموذج',
+  updated: 'حفظ تعديلات',
+  attachment_added: 'إضافة مرفق',
+  attachment_deleted: 'حذف مرفق',
+  submitted: 'إرسال للتوقيع',
+  approved: 'موافقة',
+  returned: 'إعادة',
+  completed: 'اكتمال الاعتماد',
+  withdrawn: 'سحب للتعديل',
+  cancelled: 'إلغاء',
+}

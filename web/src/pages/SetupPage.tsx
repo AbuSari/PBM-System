@@ -40,9 +40,9 @@ export default function SetupPage() {
   return (
     <AuthShell title="تهيئة النظام" subtitle="إنشاء حساب مدير النظام الأول">
       <form onSubmit={submit} className="space-y-4">
-        {status.data && !status.data.enabled && <Alert kind="warning">التهيئة غير مفعّلة على الخادم: اضبط المتغير App__SetupToken أولاً.</Alert>}
+        {status.data && !status.data.enabled && <Alert kind="warning">التهيئة غير مفعّلة: أضف المتغير SETUP_TOKEN في متغيرات البيئة لمشروع Netlify ثم أعد النشر.</Alert>}
         {error && <Alert>{error}</Alert>}
-        <Input label="رمز التهيئة" hint="تجده في إعدادات الخادم (App__SetupToken)" dir="ltr" required value={form.token} onChange={set('token')} />
+        <Input label="رمز التهيئة" hint="تجده في Netlify ضمن متغيرات البيئة (Environment variables) باسم SETUP_TOKEN" dir="ltr" required value={form.token} onChange={set('token')} />
         <Input label="اسم الجهة" placeholder="مثال: شركة ..." value={form.orgName} onChange={set('orgName')} />
         <Input label="اسمك" required value={form.name} onChange={set('name')} />
         <Input label="البريد الإلكتروني" type="email" dir="ltr" autoComplete="username" required value={form.email} onChange={set('email')} />

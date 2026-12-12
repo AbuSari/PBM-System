@@ -5,7 +5,7 @@ import { api } from '../lib/api'
 import { fmtDate, relativeTime } from '../lib/format'
 import type { Dashboard } from '../lib/types'
 import { Alert, Card, EmptyState, PageHeader, PageLoader } from '../components/ui'
-import { Code, VersionBadge } from '../components/badges'
+import { Code, FormBadge, VersionBadge } from '../components/badges'
 
 function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
@@ -35,9 +35,23 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="بانتظار إجرائك" className="lg:col-span-2">
-          {d.tasks.length === 0 ? (
+          {d.formTasks.length > 0 && (
+            <ul className={`divide-y divide-slate-100 ${d.tasks.length > 0 ? 'mb-2 border-b border-slate-100' : ''}`}>
+              {d.formTasks.map((t) => (
+                <li key={t.id}>
+                  <Link to={`/forms/${t.id}`} className="flex flex-wrap items-center gap-3 py-3 hover:bg-slate-50">
+                    <span className="rounded-md bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">توقيع: {t.stage}</span>
+                    <Code>{t.refNo}</Code>
+                    <span className="flex-1 font-medium text-slate-800">{t.templateTitle} · {t.productName}</span>
+                    <span className="text-xs text-slate-500">{t.createdByName} · {relativeTime(t.updatedAt)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {d.tasks.length === 0 && d.formTasks.length === 0 ? (
             <EmptyState>لا توجد مهام بانتظارك حالياً.</EmptyState>
-          ) : (
+          ) : d.tasks.length > 0 && (
             <ul className="divide-y divide-slate-100">
               {d.tasks.map((t) => (
                 <li key={t.versionId}>
@@ -72,6 +86,22 @@ export default function DashboardPage() {
             </ul>
           )}
         </Card>
+
+        {d.myForms.length > 0 && (
+          <Card title="نماذجي الجارية" className="lg:col-span-2" actions={<Link to="/forms?scope=mine" className="text-sm text-brand-700 hover:underline">كل نماذجي ←</Link>}>
+            <ul className="divide-y divide-slate-100">
+              {d.myForms.map((f) => (
+                <li key={f.id}>
+                  <Link to={`/forms/${f.id}`} className="flex flex-wrap items-center gap-3 py-2.5 hover:bg-slate-50">
+                    <Code>{f.refNo}</Code>
+                    <span className="flex-1 truncate text-sm">{f.templateTitle} · {f.productName}</span>
+                    <FormBadge status={f.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         <Card title="مراجعة دورية خلال 30 يوماً">
           {d.dueForReview.length === 0 ? (

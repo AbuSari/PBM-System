@@ -3,6 +3,7 @@ import { currentUser, type AppEnv } from '../context'
 import { db, Params } from '../db'
 import { requireAuth } from '../guards'
 import { Roles } from '../auth/permissions'
+import { templateOf } from '../forms/templates'
 import { getSettings } from '../services/settings'
 import * as v from '../validate'
 import { visibleCondition } from './procedures'
@@ -125,15 +126,56 @@ homeRoutes.get('/dashboard', requireAuth, async (c) => {
     sp.values,
   )
 
-  const [work, due, dueN, recent, stat] = await Promise.all([myWork, dueForReview, dueCount, recentlyPublished, counts])
+  // النماذج الإلكترونية: ما ينتظر توقيعي، ونماذجي الجارية.
+  type FormRow = { id: string; templateKey: string; templateVersion: number; stageKey?: string | null } & Record<string, unknown>
+  const formTasks = db.many<FormRow>(
+    `SELECT r.id, r.ref_no, r.template_key, r.template_version, cs.stage_key, pr.name AS product_name,
+            d.name AS department_name, u.name AS created_by_name, r.updated_at
+     FROM form_records r
+     JOIN form_signoffs cs ON cs.record_id = r.id AND cs.seq = r.current_seq
+     JOIN products pr ON pr.id = r.product_id
+     JOIN departments d ON d.id = r.department_id
+     JOIN users u ON u.id = r.created_by_id
+     WHERE r.status = 'in_progress' AND cs.assignee_id = $1
+     ORDER BY r.updated_at LIMIT 50`,
+    [me.id],
+  )
+  const myForms = db.many<FormRow>(
+    `SELECT r.id, r.ref_no, r.template_key, r.template_version, r.status, pr.name AS product_name, r.updated_at
+     FROM form_records r JOIN products pr ON pr.id = r.product_id
+     WHERE r.created_by_id = $1 AND r.status IN ('draft', 'returned', 'in_progress')
+     ORDER BY r.updated_at DESC LIMIT 20`,
+    [me.id],
+  )
+  const describe = ({ templateKey, templateVersion, stageKey, ...r }: FormRow) => {
+    const t = templateOf(templateKey, templateVersion)
+    return {
+      ...r,
+      templateKey,
+      templateTitle: t?.title ?? templateKey,
+      ...(stageKey !== undefined ? { stage: t?.stages.find((s) => s.key === stageKey)?.label ?? stageKey } : {}),
+    }
+  }
+
+  const [work, due, dueN, recent, stat, fTasks, fMine] = await Promise.all([
+    myWork,
+    dueForReview,
+    dueCount,
+    recentlyPublished,
+    counts,
+    formTasks,
+    myForms,
+  ])
   return c.json({
     stats: {
       published: stat?.published ?? 0,
       inProgress: stat?.inProgress ?? 0,
       dueForReview: dueN?.n ?? 0,
-      myTasks: tasks.length,
+      myTasks: tasks.length + fTasks.length,
     },
     tasks,
+    formTasks: fTasks.map(describe),
+    myForms: fMine.map(describe),
     myWork: work,
     dueForReview: due,
     recentlyPublished: recent,

@@ -20,6 +20,12 @@ import DepartmentsPage from './pages/admin/DepartmentsPage'
 import CategoriesPage from './pages/admin/CategoriesPage'
 import SettingsPage from './pages/admin/SettingsPage'
 import AuditPage from './pages/admin/AuditPage'
+import ProductsPage from './pages/admin/ProductsPage'
+import FormsPage from './pages/forms/FormsPage'
+import NewFormPage from './pages/forms/NewFormPage'
+import FormPage from './pages/forms/FormPage'
+import FormEditPage from './pages/forms/FormEditPage'
+import FormPrintPage from './pages/forms/FormPrintPage'
 import type { Role } from './lib/domain'
 
 function Root() {
@@ -75,6 +81,7 @@ export const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: '/versions/:id/print', element: <PrintPage /> },
+          { path: '/forms/:id/print', element: <FormPrintPage /> },
           {
             element: <Layout />,
             children: [
@@ -85,6 +92,10 @@ export const router = createBrowserRouter([
               { path: '/procedures/:id', element: <ProcedurePage /> },
               { path: '/versions/:id', element: <VersionPage /> },
               { path: '/versions/:id/edit', element: <VersionEditPage /> },
+              { path: '/forms', element: <FormsPage /> },
+              { path: '/forms/new', element: <NewFormPage /> },
+              { path: '/forms/:id', element: <FormPage /> },
+              { path: '/forms/:id/edit', element: <FormEditPage /> },
               { path: '/notifications', element: <NotificationsPage /> },
               {
                 element: <RequireRole roles={['admin']} />,
@@ -98,6 +109,7 @@ export const router = createBrowserRouter([
                 element: <RequireRole roles={['quality']} />,
                 children: [
                   { path: '/admin/categories', element: <CategoriesPage /> },
+                  { path: '/admin/products', element: <ProductsPage /> },
                   { path: '/admin/audit', element: <AuditPage /> },
                 ],
               },

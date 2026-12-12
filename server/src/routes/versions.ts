@@ -17,7 +17,7 @@ import {
   type ProcedureScope,
 } from '../auth/permissions'
 import { audit } from '../services/audit'
-import { contentDisposition, extension, safeFileName, tooLarge, validateFile } from '../services/files'
+import { contentDisposition, readUpload } from '../services/files'
 import { Notifier, recipients } from '../services/notifications'
 import { getSettings } from '../services/settings'
 import * as v from '../validate'
@@ -530,25 +530,11 @@ versionRoutes.post('/:id/attachments', async (c) => {
     const count = await t.one<{ n: number }>(`SELECT count(*)::int AS n FROM attachments WHERE version_id = $1`, [id])
     if ((count?.n ?? 0) >= MAX_ATTACHMENTS) throw badRequest(`الحد الأقصى ${MAX_ATTACHMENTS} مرفقاً للإصدار`, 'validation')
 
-    if (!(c.req.header('content-type') ?? '').toLowerCase().startsWith('multipart/form-data'))
-      throw badRequest('أرسل الملف بصيغة multipart/form-data', 'validation')
-    if (Number(c.req.header('content-length') ?? 0) > max + 256 * 1024) throw tooLarge(max)
-    let form: FormData
-    try {
-      form = await c.req.formData()
-    } catch {
-      throw badRequest('الطلب غير صالح', 'bad_request')
-    }
-    const file = form.get('file')
-    if (!file || typeof file === 'string') throw badRequest('لم يُرفق ملف', 'validation')
-    const kind = form.get('kind')
-    if (typeof kind !== 'string' || !ATTACHMENT_KINDS.includes(kind)) throw badRequest('نوع المرفق غير معروف', 'validation')
-    if (file.size > max) throw tooLarge(max)
-
-    const fileName = safeFileName(file.name)
-    if (fileName.length === 0 || extension(fileName).length === 0) throw badRequest('اسم الملف غير صالح', 'validation')
-    const data = new Uint8Array(await file.arrayBuffer())
-    const contentType = validateFile(fileName, data, max)
+    const { fileName, contentType, data, form } = await readUpload(c, max, (f) => {
+      const k = f.get('kind')
+      if (typeof k !== 'string' || !ATTACHMENT_KINDS.includes(k)) throw badRequest('نوع المرفق غير معروف', 'validation')
+    })
+    const kind = form.get('kind') as string
 
     const content = await t.one<{ id: string }>(
       `INSERT INTO attachment_contents (data, sha256) VALUES ($1, $2) RETURNING id`,
