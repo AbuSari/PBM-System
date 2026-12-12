@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { config } from '../config'
 import { currentUser, readJson, type AppEnv } from '../context'
 import { db, tx, type Db } from '../db'
-import { ApiError, badRequest, conflict, forbidden, unauthenticated } from '../errors'
+import { ApiError, badRequest, conflict, forbidden, notFound, unauthenticated } from '../errors'
 import { requireAuth } from '../guards'
 import { hashPassword, verifyDummy, verifyPassword } from '../auth/password'
 import { Roles } from '../auth/permissions'
@@ -142,12 +142,16 @@ setupRoutes.get('/status', async (c) => {
 
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest()
 
+function requireSetupToken(token: unknown) {
+  if (!config.setupToken) throw forbidden('التهيئة غير مفعّلة على الخادم')
+  if (!timingSafeEqual(sha256(v.str(token) ?? ''), sha256(config.setupToken)))
+    throw forbidden('رمز التهيئة غير صحيح')
+}
+
 /** إنشاء أول مدير نظام. يعمل مرة واحدة فقط، ويتطلب رمز التهيئة من متغيرات البيئة. */
 setupRoutes.post('/', authRateLimit, async (c) => {
   const body = await readJson(c)
-  if (!config.setupToken) throw forbidden('التهيئة غير مفعّلة على الخادم')
-  if (!timingSafeEqual(sha256(v.str(body.token) ?? ''), sha256(config.setupToken)))
-    throw forbidden('رمز التهيئة غير صحيح')
+  requireSetupToken(body.token)
 
   const name = v.required(body.name, 'الاسم', 150)
   const email = v.email(body.email)
@@ -172,4 +176,37 @@ setupRoutes.post('/', authRateLimit, async (c) => {
 
   await createSession(c, userId)
   return c.json(await buildMe(db, userId))
+})
+
+/**
+ * استعادة حساب مدير نظام نُسيت كلمة مروره. يتطلب رمز التهيئة من متغيرات البيئة،
+ * ويقتصر على حسابات مدير النظام. يُعيد تفعيل الحساب ويفك قفله، وينهي جلساته السابقة.
+ */
+setupRoutes.post('/recover', authRateLimit, async (c) => {
+  const body = await readJson(c)
+  requireSetupToken(body.token)
+
+  const email = v.email(body.email)
+  const password = v.password(body.password)
+  const user = await db.one<{ id: string; name: string }>(
+    `SELECT u.id, u.name FROM users u
+     WHERE u.email = $1 AND EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = $2)`,
+    [email, Roles.Admin],
+  )
+  if (!user) throw notFound('لا يوجد حساب مدير نظام بهذا البريد الإلكتروني')
+  const hash = await hashPassword(password)
+
+  await tx(async (t) => {
+    await t.exec(
+      `UPDATE users SET password_hash = $2, must_change_password = false, is_active = true, failed_logins = 0,
+              locked_until = NULL, last_login_at = now(), updated_at = now()
+       WHERE id = $1`,
+      [user.id, hash],
+    )
+    await revokeAll(t, user.id)
+    await audit(t, c, 'user.recovered', 'user', user.id, undefined, { id: user.id, name: user.name })
+  })
+
+  await createSession(c, user.id)
+  return c.json(await buildMe(db, user.id))
 })

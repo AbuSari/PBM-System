@@ -32,6 +32,38 @@ describe('auth', () => {
     expectError(res, 403)
   })
 
+  it('admin recovery with setup token resets password and unlocks account', async () => {
+    const a = await admin()
+    const email = `rec${randomUUID().replace(/-/g, '')}@test.local`
+    const created = ok(await a.post('/api/users', { name: 'مدير ثانٍ', email, roles: ['admin'], password: 'Temp-Pass-123' }))
+    const oldSession = new Client()
+    ok(await oldSession.post('/api/auth/login', { email, password: 'Temp-Pass-123' }))
+    // تعطيل الحساب وقفله: الاستعادة تعيد تفعيله.
+    ok(await a.put(`/api/users/${created.id}`, { name: 'مدير ثانٍ', email, roles: ['admin'], isActive: false }))
+
+    const body = { token: SETUP_TOKEN, email: email.toUpperCase(), password: 'Recovered-Pass-1' }
+    expectError(await new Client().post('/api/setup/recover', { ...body, token: 'wrong' }), 403)
+    expectError(await new Client().post('/api/setup/recover', { ...body, password: 'short' }), 400, 'weak_password')
+
+    const client = new Client()
+    const me = ok(await client.post('/api/setup/recover', body))
+    expect(me).toMatchObject({ id: created.id, roles: ['admin'], mustChangePassword: false })
+    expect((await client.get('/api/users')).status).toBe(200)
+
+    // الجلسات السابقة تنتهي، وكلمة المرور القديمة لا تعمل.
+    expectError(await oldSession.get('/api/auth/me'), 401)
+    expectError(await new Client().post('/api/auth/login', { email, password: 'Temp-Pass-123' }), 401, 'invalid_credentials')
+    ok(await new Client().post('/api/auth/login', { email, password: 'Recovered-Pass-1' }))
+  })
+
+  it('admin recovery refuses non-admin accounts', async () => {
+    const { email } = await createUser(['viewer'])
+    const res = await new Client().post('/api/setup/recover', { token: SETUP_TOKEN, email, password: 'Recovered-Pass-1' })
+    expectError(res, 404, 'not_found')
+    // الحساب نفسه لم يتغيّر.
+    ok(await new Client().post('/api/auth/login', { email, password: 'Real-Pass-456' }))
+  })
+
   it('unauthenticated requests get 401', async () => {
     expectError(await new Client().get('/api/procedures'), 401, 'unauthenticated')
   })

@@ -48,7 +48,11 @@ export default function LoginPage() {
         <Input label="البريد الإلكتروني" type="email" dir="ltr" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input label="كلمة المرور" type="password" dir="ltr" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         <Button type="submit" busy={busy} className="w-full">دخول</Button>
-        <p className="text-center text-xs text-slate-500">نسيت كلمة المرور؟ تواصل مع مدير النظام لإعادة تعيينها.</p>
+        <p className="text-center text-xs text-slate-500">
+          نسيت كلمة المرور؟ تواصل مع مدير النظام لإعادة تعيينها.
+          <br />
+          <Link to="/recover" className="underline">أنت مدير النظام؟ استعد حسابك برمز التهيئة</Link>
+        </p>
       </form>
     </AuthShell>
   )
