@@ -127,6 +127,8 @@ npm run typecheck  # فحص أنواع الخادم
 3. أعد النشر من **Deploys → Trigger deploy**.
 4. افتح `/api/health` وتأكد أنه يعيد `{"status":"ok"}`.
 
+> **مؤلف الـ commits:** على الخطة المجانية لا يبني Netlify المستودع الخاص إلا من commits مؤلفها حساب Git مرتبط بعضو في الحساب، ويوقف غيرها برسالة «Unrecognized Git contributor». لذلك تُسجَّل التعديلات باسم حساب GitHub لمالك المستودع.
+
 ### النطاق pbm.lensstocks.app
 
 1. في المشروع الجديد افتح **Domain management → Add a domain** وأدخل `pbm.lensstocks.app`.
