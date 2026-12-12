@@ -1,22 +1,48 @@
-@import '@fontsource/ibm-plex-sans-arabic/400.css';
-@import '@fontsource/ibm-plex-sans-arabic/500.css';
-@import '@fontsource/ibm-plex-sans-arabic/600.css';
-@import '@fontsource/ibm-plex-sans-arabic/700.css';
+@import '@fontsource-variable/readex-pro';
 @import 'tailwindcss';
 
+/*
+ * هوية النظام: أسطح داكنة (ink) مع لون بارز ليموني (volt) ولون ثانوي بنفسجي (brand)،
+ * على خلفية فاتحة. الألوان كلها هنا، والمكوّنات تستخدمها بأسمائها.
+ */
 @theme {
-  --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  --font-sans: 'Readex Pro Variable', 'Readex Pro', system-ui, sans-serif;
+
+  --color-ink-950: #0b0e13;
+  --color-ink-900: #12161d;
+  --color-ink-800: #1b2029;
+  --color-ink-700: #272d38;
+  --color-ink-600: #3a4250;
+  --color-ink-500: #5a6372;
+
+  --color-volt-50: #f7fde6;
+  --color-volt-100: #eefbc6;
+  --color-volt-200: #e1f799;
+  --color-volt-300: #d2f065;
+  --color-volt-400: #c3e83c;
+  --color-volt-500: #a6cc1f;
+  --color-volt-700: #5c750e;
+
+  --color-brand-50: #f4f2ff;
+  --color-brand-100: #eae6ff;
+  --color-brand-200: #d6ceff;
+  --color-brand-300: #b9adff;
+  --color-brand-400: #9a89fb;
+  --color-brand-500: #7f6cf5;
+  --color-brand-600: #6a55ec;
+  --color-brand-700: #5842d4;
+  --color-brand-800: #4733ae;
+  --color-brand-900: #33257f;
+
+  --color-canvas: #f1f2f4;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 4px 16px -4px rgb(16 24 40 / 0.06);
 }
 
 html {
   font-family: var(--font-sans);
-  background: var(--color-slate-50);
+  background: var(--color-canvas);
   color: var(--color-slate-800);
   -webkit-font-smoothing: antialiased;
 }
@@ -30,6 +56,14 @@ html {
 :focus-visible {
   outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
+}
+
+/* توهّج خفيف للأسطح الداكنة (بطاقة الرقم الرئيسي وشاشة الدخول). */
+.glow-surface {
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(195 232 60 / 0.22), transparent 55%),
+    radial-gradient(90% 80% at 100% 100%, rgb(127 108 245 / 0.28), transparent 60%),
+    var(--color-ink-900);
 }
 
 @media print {

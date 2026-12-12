@@ -5,6 +5,10 @@ import { useAuth, useMe } from '../auth'
 import { api } from '../lib/api'
 import { ROLE_LABELS } from '../lib/domain'
 
+function todayLabel() {
+  return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
+}
+
 function Icon({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0" aria-hidden>
@@ -33,14 +37,14 @@ function NavItem({ to, icon, children, badge, end }: { to: string; icon: string;
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-          isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+        `flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors ${
+          isActive ? 'bg-volt-400 text-ink-950' : 'text-slate-400 hover:bg-white/5 hover:text-white'
         }`
       }
     >
       <Icon d={icon} />
       <span className="flex-1">{children}</span>
-      {!!badge && <span className="rounded-full bg-brand-700 px-2 py-0.5 text-xs text-white">{badge}</span>}
+      {!!badge && <span className="min-w-6 rounded-full bg-brand-500 px-2 py-0.5 text-center text-xs font-semibold text-white">{badge}</span>}
     </NavLink>
   )
 }
@@ -67,7 +71,7 @@ export default function Layout() {
       <NavItem to="/notifications" icon={icons.bell} badge={notifications.data?.unreadCount}>التنبيهات</NavItem>
       {can('quality') && (
         <>
-          <p className="mt-5 mb-1 px-3 text-xs font-semibold text-slate-400">الإدارة</p>
+          <p className="mt-6 mb-1.5 px-3.5 text-[0.7rem] font-medium tracking-wide text-ink-500">الإدارة</p>
           {isAdmin && <NavItem to="/admin/users" icon={icons.users}>المستخدمون</NavItem>}
           {isAdmin && <NavItem to="/admin/departments" icon={icons.building}>الإدارات</NavItem>}
           <NavItem to="/admin/categories" icon={icons.tag}>التصنيفات</NavItem>
@@ -81,38 +85,57 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen lg:flex">
-      <aside className={`no-print z-30 w-64 shrink-0 flex-col border-l border-slate-200 bg-white p-4 max-lg:fixed max-lg:inset-y-0 max-lg:right-0 lg:sticky lg:top-0 lg:flex lg:h-screen ${menuOpen ? 'flex' : 'hidden'}`}>
-        <Link to="/" className="mb-6 flex items-center gap-2.5 px-2">
-          <img src="/favicon.svg" alt="" className="size-8" />
+      <aside className={`no-print z-30 w-68 shrink-0 flex-col overflow-y-auto bg-ink-950 p-4 text-white max-lg:fixed max-lg:inset-y-0 max-lg:right-0 lg:sticky lg:top-3 lg:m-3 lg:ml-0 lg:flex lg:h-[calc(100vh-1.5rem)] lg:rounded-[1.75rem] ${menuOpen ? 'flex' : 'hidden'}`}>
+        <Link to="/" className="mb-7 flex items-center gap-3 px-2 pt-1">
+          <img src="/favicon.svg" alt="" className="size-10 rounded-xl ring-1 ring-white/10" />
           <div className="leading-tight">
-            <div className="text-sm font-bold text-slate-900">توثيق الإجراءات</div>
-            <div className="text-xs text-slate-500">{me.settings.orgName}</div>
+            <div className="text-[0.95rem] font-semibold text-white">توثيق الإجراءات</div>
+            <div className="mt-0.5 text-xs text-ink-500">{me.settings.orgName}</div>
           </div>
         </Link>
         {nav}
-        <div className="mt-auto border-t border-slate-100 pt-4">
-          <div className="px-2 text-sm font-medium text-slate-800">{me.name}</div>
-          <div className="px-2 text-xs text-slate-500">{me.roles.map((r) => ROLE_LABELS[r]).join('، ')}</div>
-          <div className="mt-3 flex gap-1">
-            <Link to="/account/password" className="rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100">تغيير كلمة المرور</Link>
-            <button type="button" onClick={() => void logout()} className="rounded-md px-2 py-1 text-xs text-red-700 hover:bg-red-50">تسجيل الخروج</button>
+        <div className="mt-auto pt-6">
+          <div className="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10">
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-volt-400 text-sm font-semibold text-ink-950" aria-hidden>
+                {me.name.trim().charAt(0)}
+              </span>
+              <div className="min-w-0 leading-tight">
+                <div className="truncate text-sm font-medium text-white">{me.name}</div>
+                <div className="truncate text-xs text-ink-500">{me.roles.map((r) => ROLE_LABELS[r]).join('، ')}</div>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-1">
+              <Link to="/account/password" className="rounded-full px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10 hover:text-white">تغيير كلمة المرور</Link>
+              <button type="button" onClick={() => void logout()} className="rounded-full px-2.5 py-1 text-xs text-red-300 hover:bg-red-500/15 hover:text-red-200">تسجيل الخروج</button>
+            </div>
           </div>
         </div>
       </aside>
-      {menuOpen && <div className="no-print fixed inset-0 z-20 bg-slate-900/30 lg:hidden" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <div className="no-print fixed inset-0 z-20 bg-ink-950/50 backdrop-blur-sm lg:hidden" onClick={() => setMenuOpen(false)} />}
 
       <div className="min-w-0 flex-1">
-        <header className="no-print sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
-          <button type="button" onClick={() => setMenuOpen(true)} className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100" aria-label="القائمة">
+        <header className="no-print sticky top-0 z-10 flex items-center justify-between bg-ink-950 px-4 py-3 text-white lg:hidden">
+          <button type="button" onClick={() => setMenuOpen(true)} className="rounded-full p-2 text-slate-300 hover:bg-white/10" aria-label="القائمة">
             <Icon d="M3 6h18M3 12h18M3 18h18" />
           </button>
-          <span className="text-sm font-bold">توثيق الإجراءات</span>
-          <Link to="/notifications" className="relative rounded-md p-1.5 text-slate-600" aria-label="التنبيهات">
+          <span className="flex items-center gap-2 text-sm font-semibold">
+            <img src="/favicon.svg" alt="" className="size-7 rounded-lg" />
+            توثيق الإجراءات
+          </span>
+          <Link to="/notifications" className="relative rounded-full p-2 text-slate-300 hover:bg-white/10" aria-label="التنبيهات">
             <Icon d={icons.bell} />
-            {!!notifications.data?.unreadCount && <span className="absolute -top-0.5 -left-0.5 size-2.5 rounded-full bg-red-500" />}
+            {!!notifications.data?.unreadCount && <span className="absolute top-1 left-1 size-2.5 rounded-full bg-volt-400 ring-2 ring-ink-950" />}
           </Link>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+        <div className="no-print mx-auto hidden max-w-6xl items-center justify-between px-6 pt-7 lg:flex">
+          <span className="text-sm text-slate-500">{todayLabel()}</span>
+          <Link to="/notifications" className="relative grid size-10 place-items-center rounded-full bg-white text-ink-800 shadow-(--shadow-card) ring-1 ring-slate-900/5 hover:text-brand-700" aria-label="التنبيهات">
+            <Icon d={icons.bell} />
+            {!!notifications.data?.unreadCount && <span className="absolute top-2 left-2 size-2.5 rounded-full bg-volt-400 ring-2 ring-white" />}
+          </Link>
+        </div>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:pt-4 lg:pb-10">
           <Outlet />
         </main>
       </div>
