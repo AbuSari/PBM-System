@@ -127,7 +127,7 @@ npm run typecheck  # فحص أنواع الخادم
 3. أعد النشر من **Deploys → Trigger deploy**.
 4. افتح `/api/health` وتأكد أنه يعيد `{"status":"ok"}`.
 
-> **النشر من فرع `main`:** على الخطة المجانية لا يبني Netlify المستودع الخاص إلا إذا كان كل commit جديد موثّقاً (Verified) في GitHub باسم صاحب الحساب، وليس فيه مؤلف مشارك آخر في سطر `Co-authored-by`. غير ذلك يوقف البناء برسالة «Unrecognized Git contributor». لذلك يجري التطوير في فرع آخر، وتُدمج التحديثات في `main` عبر Pull Request بطريقة **Squash and merge**، مع حذف أسطر `Co-authored-by` من رسالة الدمج. فيصل إلى `main` commit واحد يوقّعه GitHub باسم المالك.
+> **النشر من فرع `main`:** على الخطة المجانية يوقف Netlify بناء المستودع الخاص برسالة «Unrecognized Git contributor» إذا رأى فيه مساهماً غير صاحب الحساب. أوقف commits أداة Claude، وأوقف كذلك commit موثّقاً باسم المالك يذكر Claude مؤلفاً مشاركاً (`Co-authored-by`). الحلول: ربط هذا المساهم بحساب المالك من **Manage Git contributors** في Netlify إن أتاح ذلك، أو جعل المستودع عاماً، أو الترقية إلى خطة Pro.
 
 ### النطاق pbm.lensstocks.app
 
