@@ -208,6 +208,8 @@ export interface TaskItem {
 export interface Dashboard {
   stats: { published: number; inProgress: number; dueForReview: number; myTasks: number }
   tasks: TaskItem[]
+  formTasks: FormTaskItem[]
+  myForms: MyFormItem[]
   myWork: { versionId: string; procedureId: string; code: string; title: string; versionNo: number; status: VersionStatus; updatedAt: string }[]
   dueForReview: { procedureId: string; code: string; title: string; nextReviewAt: string; ownerName: string; overdue: boolean }[]
   recentlyPublished: { versionId: string; procedureId: string; code: string; title: string; versionNo: number; publishedAt: string; departmentName: string }[]
@@ -231,4 +233,205 @@ export interface AuditEntry {
   details: string | null
   ip: string | null
   createdAt: string
+}
+
+// ---------------- النماذج الإلكترونية ----------------
+
+export interface Product {
+  id: string
+  code: string | null
+  name: string
+  description: string
+  departmentId: string | null
+  departmentName: string | null
+  isActive: boolean
+  recordCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type FormStatus = 'draft' | 'in_progress' | 'returned' | 'approved' | 'cancelled'
+
+export interface FormTableColumn {
+  key: string
+  label: string
+  type: 'text' | 'textarea' | 'date' | 'choice'
+  options?: string[]
+  required?: boolean
+  requiredWhen?: { column: string; value: string }
+}
+
+interface FieldBase {
+  key: string
+  label: string
+  hint?: string
+}
+
+export interface FormValueField extends FieldBase {
+  type: 'text' | 'textarea' | 'date' | 'choice'
+  options?: string[]
+  required?: boolean
+  half?: boolean
+}
+
+export interface FormTableField extends FieldBase {
+  type: 'table'
+  columns: FormTableColumn[]
+  fixedRows?: string[]
+  rowHeader?: string
+  required?: boolean
+  note?: string
+}
+
+export interface FormSignoffField extends FieldBase {
+  type: 'signoff'
+  stage: string
+}
+
+export interface FormTallyField extends FieldBase {
+  type: 'tally'
+  table: string
+  column: string
+}
+
+export type FormFieldDef = FormValueField | FormTableField | FormSignoffField | FormTallyField
+
+export interface FormSectionDef {
+  key: string
+  title: string
+  note?: string
+  warning?: string
+  fields: FormFieldDef[]
+}
+
+export interface FormStageDef {
+  key: string
+  label: string
+  role: string
+  approveLabel: string
+  returnLabel: string
+  commentLabel: string
+}
+
+export interface FormTemplate {
+  key: string
+  version: number
+  prefix: string
+  title: string
+  purpose: string
+  reference: string
+  owner: string
+  preparer: { label: string; role: string }
+  stages: FormStageDef[]
+  sections: FormSectionDef[]
+}
+
+export type FormRow = Record<string, string>
+export type FormValues = Record<string, string | FormRow[]>
+
+export interface FormSignoff {
+  seq: number
+  stageKey: string
+  assignee: { id: string; name: string; jobTitle: string | null; isActive: boolean }
+  decision: 'submitted' | 'approved' | 'returned' | null
+  comment: string | null
+  approvalRef: string | null
+  signerName: string | null
+  signerTitle: string | null
+  decidedAt: string | null
+}
+
+export interface FormEvent {
+  id: string
+  action: string
+  stageKey: string | null
+  comment: string | null
+  approvalRef: string | null
+  userName: string
+  createdAt: string
+}
+
+export interface FormAttachment {
+  id: string
+  fileName: string
+  contentType: string
+  size: number
+  createdAt: string
+}
+
+export interface FormDetail {
+  id: string
+  refNo: string
+  status: FormStatus
+  currentSeq: number | null
+  template: FormTemplate
+  product: { id: string; code: string | null; name: string; isActive: boolean }
+  department: Ref
+  procedure: { id: string; code: string; title: string } | null
+  createdBy: Ref
+  creatorDepartment: Ref | null
+  data: FormValues
+  createdAt: string
+  updatedAt: string
+  submittedAt: string | null
+  completedAt: string | null
+  rowVersion: number
+  signoffs: FormSignoff[]
+  events: FormEvent[]
+  attachments: FormAttachment[]
+  lastReturn: FormEvent | null
+  permissions: {
+    canEdit: boolean
+    canSubmit: boolean
+    canWithdraw: boolean
+    canDecide: boolean
+    canCancel: boolean
+    canDelete: boolean
+  }
+}
+
+export interface FormListItem {
+  id: string
+  refNo: string
+  templateKey: string
+  templateTitle: string
+  status: FormStatus
+  productName: string
+  departmentName: string
+  createdByName: string
+  currentStage: string | null
+  currentAssigneeName: string | null
+  createdAt: string
+  updatedAt: string
+  submittedAt: string | null
+  completedAt: string | null
+}
+
+export interface AssigneeOption {
+  id: string
+  name: string
+  jobTitle: string | null
+  departmentName: string | null
+}
+
+export interface FormTaskItem {
+  id: string
+  refNo: string
+  templateKey: string
+  templateTitle: string
+  stage: string
+  productName: string
+  departmentName: string
+  createdByName: string
+  updatedAt: string
+}
+
+export interface MyFormItem {
+  id: string
+  refNo: string
+  templateKey: string
+  templateTitle: string
+  status: FormStatus
+  productName: string
+  updatedAt: string
 }

@@ -1,3 +1,4 @@
+import type { Ctx } from '../context'
 import { badRequest } from '../errors'
 
 /** التحقق من المرفقات: امتداد مسموح + توقيع الملف الفعلي يطابق الامتداد + الحجم. */
@@ -88,4 +89,35 @@ export const tooLarge = (maxBytes: number) =>
 export function contentDisposition(fileName: string): string {
   const fallback = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
+}
+
+export interface Upload {
+  fileName: string
+  contentType: string
+  data: Uint8Array
+  /** بقية حقول النموذج (مثل نوع المرفق). */
+  form: FormData
+}
+
+/** يقرأ ملفاً مرفوعاً (multipart/form-data، الحقل file) ويتحقق من اسمه ونوعه وتوقيعه وحجمه. */
+export async function readUpload(c: Ctx, maxBytes: number, validateFields?: (form: FormData) => void): Promise<Upload> {
+  if (!(c.req.header('content-type') ?? '').toLowerCase().startsWith('multipart/form-data'))
+    throw badRequest('أرسل الملف بصيغة multipart/form-data', 'validation')
+  if (Number(c.req.header('content-length') ?? 0) > maxBytes + 256 * 1024) throw tooLarge(maxBytes)
+  let form: FormData
+  try {
+    form = await c.req.formData()
+  } catch {
+    throw badRequest('الطلب غير صالح', 'bad_request')
+  }
+  const file = form.get('file')
+  if (!file || typeof file === 'string') throw badRequest('لم يُرفق ملف', 'validation')
+  validateFields?.(form)
+  if (file.size > maxBytes) throw tooLarge(maxBytes)
+
+  const fileName = safeFileName(file.name)
+  if (fileName.length === 0 || extension(fileName).length === 0) throw badRequest('اسم الملف غير صالح', 'validation')
+  const data = new Uint8Array(await file.arrayBuffer())
+  const contentType = validateFile(fileName, data, maxBytes)
+  return { fileName, contentType, data, form }
 }

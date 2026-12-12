@@ -6,8 +6,10 @@ import { ApiError, forbidden } from './errors'
 import { loadSession } from './auth/session'
 import { adminRoutes } from './routes/admin'
 import { authRoutes, setupRoutes } from './routes/auth'
+import { formRoutes } from './routes/forms'
 import { homeRoutes } from './routes/home'
 import { procedureRoutes } from './routes/procedures'
+import { productRoutes } from './routes/products'
 import { attachmentRoutes, versionRoutes } from './routes/versions'
 
 /** تطبيق الـ API كاملاً تحت /api. تشغّله دالة Netlify، وخادم التطوير، والاختبارات. */
@@ -80,4 +82,6 @@ app.route('/api', adminRoutes)
 app.route('/api/procedures', procedureRoutes)
 app.route('/api/versions', versionRoutes)
 app.route('/api/attachments', attachmentRoutes)
+app.route('/api/products', productRoutes)
+app.route('/api/forms', formRoutes)
 app.route('/api', homeRoutes)

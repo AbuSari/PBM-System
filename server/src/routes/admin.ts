@@ -237,11 +237,12 @@ adminRoutes.delete('/departments/:id', requireAdmin, async (c) => {
     if (!dept) throw notFound()
     const used = await t.one(
       `SELECT 1 WHERE EXISTS (SELECT 1 FROM procedures WHERE department_id = $1)
+                   OR EXISTS (SELECT 1 FROM form_records WHERE department_id = $1)
                    OR EXISTS (SELECT 1 FROM users WHERE department_id = $1)
                    OR EXISTS (SELECT 1 FROM departments WHERE parent_id = $1)`,
       [id],
     )
-    if (used) throw conflict('لا يمكن حذف إدارة مرتبطة بإجراءات أو مستخدمين أو إدارات فرعية', 'in_use')
+    if (used) throw conflict('لا يمكن حذف إدارة مرتبطة بإجراءات أو نماذج أو مستخدمين أو إدارات فرعية', 'in_use')
     await t.exec(`DELETE FROM departments WHERE id = $1`, [id])
     await audit(t, c, 'department.deleted', 'department', id, { name: dept.name, codePrefix: dept.codePrefix })
   })

@@ -1,4 +1,5 @@
-import { PROCEDURE_STATUS_LABELS, VERSION_STATUS_LABELS, type ProcedureStatus, type VersionStatus } from '../lib/domain'
+import { FORM_STATUS_LABELS, PROCEDURE_STATUS_LABELS, VERSION_STATUS_LABELS, type ProcedureStatus, type VersionStatus } from '../lib/domain'
+import type { FormStatus } from '../lib/types'
 
 const versionStyles: Record<VersionStatus, string> = {
   draft: 'bg-slate-100 text-slate-700 ring-slate-200',
@@ -26,4 +27,16 @@ export function ProcedureBadge({ status }: { status: ProcedureStatus }) {
 
 export function Code({ children }: { children: string }) {
   return <span className="ltr font-mono text-xs font-medium text-slate-600">{children}</span>
+}
+
+const formStyles: Record<FormStatus, string> = {
+  draft: 'bg-slate-100 text-slate-700 ring-slate-200',
+  in_progress: 'bg-sky-50 text-sky-800 ring-sky-200',
+  returned: 'bg-amber-50 text-amber-800 ring-amber-200',
+  approved: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  cancelled: 'bg-zinc-100 text-zinc-500 ring-zinc-200',
+}
+
+export function FormBadge({ status }: { status: FormStatus }) {
+  return <span className={`${base} ${formStyles[status]}`}>{FORM_STATUS_LABELS[status]}</span>
 }
