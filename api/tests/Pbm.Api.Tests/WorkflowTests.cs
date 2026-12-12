@@ -5,8 +5,14 @@ using Xunit;
 
 namespace Pbm.Api.Tests;
 
-public class WorkflowTests(ApiFactory api) : IClassFixture<ApiFactory>
+/// <summary>دورة المستويين: تُفعَّل في الإعدادات لأن الافتراضي مستوى واحد.</summary>
+public class WorkflowTests(ApiFactory api) : IClassFixture<ApiFactory>, IAsyncLifetime
 {
+    public async Task InitializeAsync() =>
+        (await api.Admin.PutAsJsonAsync("/api/settings", new { orgName = "جهة الاختبار", approvalLevels = 2 })).EnsureSuccessStatusCode();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
     private sealed record Team(Guid Dept, HttpClient Author, Guid AuthorId, HttpClient Reviewer, HttpClient Approver, HttpClient Viewer);
 
     private async Task<Team> NewTeam()
@@ -223,23 +229,85 @@ public class WorkflowTests(ApiFactory api) : IClassFixture<ApiFactory>
     }
 }
 
-/// <summary>إعداد مستوى اعتماد واحد في قاعدة منفصلة حتى لا يؤثر على بقية الاختبارات.</summary>
+/// <summary>الوضع الافتراضي: مستوى اعتماد واحد، في قاعدة منفصلة حتى لا يتأثر بإعداد المستويين.</summary>
 public class SingleLevelTests(ApiFactory api) : IClassFixture<ApiFactory>
 {
-    [Fact]
-    public async Task One_level_skips_review()
+    private static async Task<uint> RowVersion(HttpClient client, Guid vid) =>
+        (await (await client.GetAsync($"/api/versions/{vid}")).Json()).GetProperty("rowVersion").GetUInt32();
+
+    /// <summary>ينشئ إجراءً مكتملاً ويرسله، ويعيد معرّف الإصدار وحالته بعد الإرسال.</summary>
+    private static async Task<(Guid procedureId, Guid versionId, string status)> CreateAndSubmit(HttpClient author, Guid dept)
     {
-        (await api.Admin.PutAsJsonAsync("/api/settings", new { orgName = "جهة", approvalLevels = 1 })).EnsureSuccessStatusCode();
-        var dept = await api.CreateDepartment();
-        var (author, _) = await api.CreateUser(["author"], dept);
         var created = await (await author.PostAsJsonAsync("/api/procedures", new { title = "إجراء", departmentId = dept })).Json();
+        var pid = created.GetProperty("id").GetGuid();
         var vid = created.GetProperty("versionId").GetGuid();
-        var rv = (await (await author.GetAsync($"/api/versions/{vid}")).Json()).GetProperty("rowVersion").GetUInt32();
         (await author.PutAsJsonAsync($"/api/versions/{vid}", new
         {
-            rowVersion = rv, title = "إجراء", purpose = "غرض", scope = "نطاق", steps = new[] { new { title = "خطوة" } },
+            rowVersion = await RowVersion(author, vid), title = "إجراء", purpose = "غرض", scope = "نطاق", steps = new[] { new { title = "خطوة" } },
         })).EnsureSuccessStatusCode();
         var res = await (await author.PostAsJsonAsync($"/api/versions/{vid}/submit", new { })).Json();
-        Assert.Equal("pending_approval", res.GetProperty("status").GetString());
+        return (pid, vid, res.GetProperty("status").GetString()!);
+    }
+
+    private static Task<HttpResponseMessage> Approve(HttpClient client, Guid vid, uint rowVersion) =>
+        client.PostAsJsonAsync($"/api/versions/{vid}/approve", new { decision = "approve", rowVersion });
+
+    [Fact]
+    public async Task One_level_is_the_default_and_skips_review()
+    {
+        var me = await (await api.Admin.GetAsync("/api/auth/me")).Json();
+        Assert.Equal(1, me.GetProperty("settings").GetProperty("approvalLevels").GetInt32());
+
+        var dept = await api.CreateDepartment();
+        var (author, _) = await api.CreateUser(["author"], dept);
+        var (_, _, status) = await CreateAndSubmit(author, dept);
+        Assert.Equal("pending_approval", status);
+    }
+
+    [Fact]
+    public async Task Department_manager_approves_own_department_and_publishes()
+    {
+        var dept = await api.CreateDepartment();
+        var (author, _) = await api.CreateUser(["author"], dept);
+        var (manager, _) = await api.CreateUser(["reviewer"], dept, "مدير الإدارة");
+        var (pid, vid, _) = await CreateAndSubmit(author, dept);
+
+        var dashboard = await (await manager.GetAsync("/api/dashboard")).Json();
+        Assert.Contains(dashboard.GetProperty("tasks").EnumerateArray(),
+            t => t.GetProperty("versionId").GetGuid() == vid && t.GetProperty("action").GetString() == "approve");
+        var version = await (await manager.GetAsync($"/api/versions/{vid}")).Json();
+        Assert.True(version.GetProperty("permissions").GetProperty("canApprove").GetBoolean());
+        Assert.False(version.GetProperty("permissions").GetProperty("canReview").GetBoolean());
+
+        (await Approve(manager, vid, await RowVersion(manager, vid))).EnsureSuccessStatusCode();
+        var procedure = await (await author.GetAsync($"/api/procedures/{pid}")).Json();
+        Assert.Equal("published", procedure.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Other_department_manager_cannot_approve()
+    {
+        var dept = await api.CreateDepartment();
+        var otherDept = await api.CreateDepartment();
+        var (author, _) = await api.CreateUser(["author"], dept);
+        var (otherManager, _) = await api.CreateUser(["reviewer"], otherDept);
+        var (_, vid, _) = await CreateAndSubmit(author, dept);
+
+        // لا يرى مسودات إدارة أخرى أصلاً.
+        Assert.Equal(HttpStatusCode.NotFound, (await Approve(otherManager, vid, await RowVersion(author, vid))).StatusCode);
+        var dashboard = await (await otherManager.GetAsync("/api/dashboard")).Json();
+        Assert.DoesNotContain(dashboard.GetProperty("tasks").EnumerateArray(), t => t.GetProperty("versionId").GetGuid() == vid);
+    }
+
+    [Fact]
+    public async Task Manager_cannot_approve_own_version_but_quality_can()
+    {
+        var dept = await api.CreateDepartment();
+        var (manager, _) = await api.CreateUser(["author", "reviewer"], dept, "مدير يكتب");
+        var (quality, _) = await api.CreateUser(["quality"], name: "جودة");
+        var (_, vid, _) = await CreateAndSubmit(manager, dept);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await Approve(manager, vid, await RowVersion(manager, vid))).StatusCode);
+        (await Approve(quality, vid, await RowVersion(quality, vid))).EnsureSuccessStatusCode();
     }
 }

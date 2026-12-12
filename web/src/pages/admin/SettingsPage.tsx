@@ -26,8 +26,8 @@ export default function SettingsPage() {
             <legend className="mb-2 text-sm font-medium text-slate-700">مستويات الاعتماد</legend>
             <div className="space-y-2">
               {([
-                [2, 'مستويان', 'مراجعة مدير الإدارة، ثم الاعتماد النهائي من الجودة/المعتمِد.'],
-                [1, 'مستوى واحد', 'الاعتماد النهائي مباشرة دون مراجعة الإدارة.'],
+                [1, 'مستوى واحد (الافتراضي)', 'اعتماد واحد ينشر الإجراء: من مدير الإدارة (المراجع) لإجراءات إدارته، أو من المعتمِد أو الجودة.'],
+                [2, 'مستويان', 'مراجعة مدير الإدارة أولاً، ثم الاعتماد النهائي من المعتمِد أو الجودة.'],
               ] as const).map(([value, label, desc]) => (
                 <label key={value} className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${form.approvalLevels === value ? 'border-brand-600 bg-brand-50' : 'border-slate-200'}`}>
                   <input type="radio" name="levels" className="mt-1 accent-brand-700" checked={form.approvalLevels === value} onChange={() => setForm({ ...form, approvalLevels: value })} />

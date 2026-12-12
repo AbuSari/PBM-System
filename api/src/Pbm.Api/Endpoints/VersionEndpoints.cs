@@ -67,7 +67,7 @@ public static class VersionEndpoints
 
     // ---------------- قراءة ----------------
 
-    private static async Task<IResult> Get(Guid id, HttpContext http, PbmDbContext db)
+    private static async Task<IResult> Get(Guid id, HttpContext http, PbmDbContext db, SettingsService settings)
     {
         var me = http.CurrentUser();
         var v = await db.Versions.AsNoTracking()
@@ -91,6 +91,7 @@ public static class VersionEndpoints
 
         var archived = p.Status == ProcedureStatus.Archived;
         var canEdit = !archived && Permissions.CanEdit(me, p);
+        var levels = (await settings.GetAsync()).ApprovalLevels;
         return Results.Ok(new
         {
             v.Id, v.ProcedureId, v.VersionNo, v.Status, v.Title, v.Purpose, v.Scope, v.Definitions, v.Responsibilities,
@@ -114,7 +115,7 @@ public static class VersionEndpoints
                 CanDelete = canEdit && v.Status == VersionStatus.Draft,
                 CanWithdraw = canEdit && v.Status is VersionStatus.InReview or VersionStatus.PendingApproval,
                 CanReview = !archived && v.Status == VersionStatus.InReview && Permissions.CanReview(me, p, v),
-                CanApprove = !archived && v.Status == VersionStatus.PendingApproval && Permissions.CanApprove(me, v),
+                CanApprove = !archived && v.Status == VersionStatus.PendingApproval && Permissions.CanApprove(me, p, v, levels),
             },
         });
     }
@@ -207,6 +208,11 @@ public static class VersionEndpoints
     private static IQueryable<User> Approvers(PbmDbContext db) =>
         db.Users.Where(u => u.Roles.Any(r => r.Role == Roles.Approver || r.Role == Roles.Quality));
 
+    /// <summary>في وضع المستوى الواحد: المعتمِدون والجودة، ومدير الإدارة صاحبة الإجراء.</summary>
+    private static IQueryable<User> SingleLevelApprovers(PbmDbContext db, Guid departmentId) =>
+        db.Users.Where(u => u.Roles.Any(r => r.Role == Roles.Approver || r.Role == Roles.Quality)
+            || (u.DepartmentId == departmentId && u.Roles.Any(r => r.Role == Roles.Reviewer)));
+
     private static IQueryable<User> AuthorSide(PbmDbContext db, ProcedureVersion v) =>
         db.Users.Where(u => u.Id == v.CreatedById || u.Id == v.Procedure.OwnerId);
 
@@ -253,7 +259,7 @@ public static class VersionEndpoints
         }
         else
         {
-            await notifications.NotifyAsync(Approvers(db), me.Id, $"إجراء بانتظار اعتمادك: {p.Code}",
+            await notifications.NotifyAsync(SingleLevelApprovers(db, p.DepartmentId), me.Id, $"إجراء بانتظار اعتمادك: {p.Code}",
                 $"أرسل {me.Name} الإصدار {v.VersionNo} من «{v.Title}» للاعتماد.", Link(v));
         }
 
@@ -309,14 +315,16 @@ public static class VersionEndpoints
     }
 
     private static async Task<IResult> Approve(
-        Guid id, DecisionRequest req, HttpContext http, PbmDbContext db, AuditService audit, NotificationService notifications)
+        Guid id, DecisionRequest req, HttpContext http, PbmDbContext db, AuditService audit, NotificationService notifications,
+        SettingsService settings)
     {
         var me = http.CurrentUser();
         var v = await Load(db, id, me);
         var p = v.Procedure;
         EnsureNotArchived(p);
         EnsureStatus(v, VersionStatus.PendingApproval);
-        if (!Permissions.CanApprove(me, v))
+        var levels = (await settings.GetAsync()).ApprovalLevels;
+        if (!Permissions.CanApprove(me, p, v, levels))
             throw ApiException.Forbidden(v.CreatedById == me.Id ? "لا يمكنك اعتماد إصدار أعددته بنفسك" : "لا تملك صلاحية الاعتماد");
         if (req.RowVersion is null) throw ApiException.BadRequest("رمز الإصدار مطلوب", "validation");
         var (approve, comment) = ParseDecision(req);

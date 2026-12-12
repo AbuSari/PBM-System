@@ -36,9 +36,13 @@ public static class Permissions
         (u.IsAdmin || u.IsQuality || (u.Has(Roles.Reviewer) && InDept(u, p.DepartmentId)))
         && (u.IsAdmin || v.CreatedById != u.Id);
 
-    /// <summary>الاعتماد النهائي: المعتمِد أو الجودة، وليس كاتب الإصدار (عدا مدير النظام).</summary>
-    public static bool CanApprove(AppUser u, ProcedureVersion v) =>
-        (u.IsAdmin || u.IsQuality || u.Has(Roles.Approver))
+    /// <summary>
+    /// الاعتماد النهائي: المعتمِد أو الجودة. في وضع المستوى الواحد يعتمد مدير الإدارة (المراجع) إجراءات إدارته أيضاً.
+    /// لا يعتمد أحد إصداراً كتبه بنفسه (عدا مدير النظام).
+    /// </summary>
+    public static bool CanApprove(AppUser u, Procedure p, ProcedureVersion v, int approvalLevels) =>
+        (u.IsAdmin || u.IsQuality || u.Has(Roles.Approver)
+            || (approvalLevels == 1 && u.Has(Roles.Reviewer) && InDept(u, p.DepartmentId)))
         && (u.IsAdmin || v.CreatedById != u.Id);
 
     public static bool CanArchive(AppUser u) => u.IsAdmin || u.IsQuality;

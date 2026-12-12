@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Pbm.Api.Auth;
 using Pbm.Api.Data;
 using Pbm.Api.Infrastructure;
+using Pbm.Api.Services;
 
 namespace Pbm.Api.Endpoints;
 
@@ -26,7 +27,7 @@ public static class HomeEndpoints
         n.MapPost("/read-all", MarkAllRead);
     }
 
-    private static async Task<IResult> Dashboard(HttpContext http, PbmDbContext db)
+    private static async Task<IResult> Dashboard(HttpContext http, PbmDbContext db, SettingsService settings)
     {
         var me = http.CurrentUser();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -39,9 +40,13 @@ public static class HomeEndpoints
             review = me.Has(Roles.Reviewer) && me.DepartmentId is { } dept
                 ? review.Where(v => v.Procedure.DepartmentId == dept)
                 : review.Where(_ => false);
+        var pending = active.Where(v => v.Status == VersionStatus.PendingApproval);
         var approve = me.IsAdmin || me.IsQuality || me.Has(Roles.Approver)
-            ? active.Where(v => v.Status == VersionStatus.PendingApproval)
-            : active.Where(_ => false);
+            ? pending
+            // في وضع المستوى الواحد يعتمد مدير الإدارة إجراءات إدارته.
+            : (await settings.GetAsync()).ApprovalLevels == 1 && me.Has(Roles.Reviewer) && me.DepartmentId is { } ownDept
+                ? pending.Where(v => v.Procedure.DepartmentId == ownDept)
+                : active.Where(_ => false);
         if (!me.IsAdmin)
         {
             review = review.Where(v => v.CreatedById != me.Id);

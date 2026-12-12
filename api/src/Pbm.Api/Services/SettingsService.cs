@@ -15,7 +15,8 @@ public class SettingsService(PbmDbContext db)
     {
         var all = await db.Settings.AsNoTracking().ToDictionaryAsync(s => s.Key, s => s.Value);
         var org = all.GetValueOrDefault(OrgNameKey);
-        var levels = all.GetValueOrDefault(ApprovalLevelsKey) == "1" ? 1 : 2;
+        // الافتراضي مستوى واحد؛ المستويان يُفعَّلان من الإعدادات.
+        var levels = all.GetValueOrDefault(ApprovalLevelsKey) == "2" ? 2 : 1;
         return new AppSettingsDto(string.IsNullOrWhiteSpace(org) ? DefaultOrgName : org, levels);
     }
 
